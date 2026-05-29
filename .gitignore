@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+*.egg-info/
+.installed.cfg
+*.egg
+.venv
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Project specific (Data, Models, Audio)
+platform/data/audio/
+platform/data/uploads/
+platform/data/models/
+platform/data/lora/
+platform/data/tasks.db
+platform/data/tasks.db-wal
+platform/data/tasks.db-shm
+
+# VoxCPM models
+VoxCPM/pretrained_models/
+VoxCPM/logs/
+VoxCPM/results/

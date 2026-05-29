@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VoxCPM - 本地语音合成平台</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+<div class="logo">VoxCPM</div>
+<nav class="nav">
+<div class="nav-item active" data-page="tts">语音合成</div>
+<div class="nav-item" data-page="voices">音色管理</div>
+<div class="nav-item" data-page="history">任务历史</div>
+<div class="nav-item" data-page="audio">音频库</div>
+<div class="nav-item" data-page="lora">LoRA 微调</div>
+<div class="nav-item" data-page="hardware">系统设置</div>
+</nav>
+<div class="system-info"><span class="status-dot" id="statusDot"></span><span id="statusText">检测中...</span></div>
+</aside>
+<main class="main">
+<div class="page active" id="page-tts">
+<div class="header"><h1>语音合成</h1></div>
+<div class="content">
+  <div class="responsive-row">
+    <!-- 左侧主区 -->
+    <div class="col-left">
+      <div class="card" style="margin-bottom: 24px;">
+        <div class="mode-tabs" style="margin-bottom: 16px;">
+          <div class="mode-tab active" data-input-mode="text">单文本输入</div>
+          <div class="mode-tab" data-input-mode="batch">批量文件(TXT)</div>
+        </div>
+        <div id="textInputWrapper">
+          <textarea id="ttsText" placeholder="输入要合成的文本内容..." rows="6" style="font-size:15px; padding:16px; border-radius:12px; border: 1px solid var(--bd); background: var(--bgi);"></textarea>
+        </div>
+        <div id="batchInputWrapper" style="display:none;">
+          <div class="upload-zone" id="batchZone">点击上传 TXT 文本文件 (每行一段)</div>
+          <input type="file" id="batchFileInput" accept=".txt" style="display:none">
+          <div id="batchPreview" style="margin-top:12px;display:none"><p id="batchInfo" style="font-size:13px;color:var(--td)"></p></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom: 24px;" id="voiceConfigCard">
+        <div class="card-title" style="margin-bottom:12px;">音色配置</div>
+        <div class="mode-tabs" style="margin-bottom: 16px;">
+          <div class="mode-tab active" data-voice-mode="preset">使用已存音色</div>
+          <div class="mode-tab" data-voice-mode="clone">上传参考音频</div>
+          <div class="mode-tab" data-voice-mode="design">纯文本控制</div>
+        </div>
+        <div id="voicePresetWrapper">
+          <select id="voicePresetSelect" style="margin-bottom:8px; font-size:14px; padding:12px; border-radius:8px; width:100%; background:var(--bgi); border:1px solid var(--bd); color:var(--t);">
+            <option value="">-- 选择预设音色 --</option>
+          </select>
+          <div id="presetRefPreview" style="display:none;margin-top:8px">
+            <audio id="presetRefPlayer" controls style="width:100%;height:32px"></audio>
+          </div>
+        </div>
+        <div id="voiceCloneWrapper" style="display:none;">
+          <div class="upload-zone" id="refZone" style="padding: 24px;">点击上传参考音频 (5-15秒)</div>
+          <input type="file" id="refAudioInput" accept="audio/*" style="display:none">
+          <div id="refAudioPreview" style="margin-top:12px;display:none">
+            <audio id="refAudioPlayer" controls style="width:100%"></audio>
+            <div style="margin-top:8px"><button class="btn btn-secondary btn-sm" id="saveCloneAsVoiceBtn">保存为音色预设</button></div>
+          </div>
+        </div>
+        <div id="voiceDesignWrapper" style="display:none;">
+          <label class="form-label">输入风格指令进行控制 (如无需特定风格可留空)</label>
+          <input type="text" id="ttsControl" placeholder="例: 年轻女性, 温柔甜美, 语速稍慢" style="padding:12px; border-radius:8px; width:100%; background:var(--bgi); border:1px solid var(--bd); color:var(--t);">
+        </div>
+      </div>
+    </div>
+    
+    <!-- 右侧操作区 -->
+    <div class="col-right">
+      <div class="card" style="margin-bottom: 24px;">
+        <div class="card-title" style="margin-bottom:12px;">高级参数</div>
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          <div class="form-group" style="margin-bottom:0;"><label class="form-label">CFG 引导强度</label>
+          <div class="slider-group"><input type="range" id="cfgValue" min="0.1" max="5" step="0.1" value="2.0"><span class="slider-value" id="cfgD">2.0</span></div></div>
+          <div class="form-group" style="margin-bottom:0;"><label class="form-label">扩散推理步数</label>
+          <div class="slider-group"><input type="range" id="ditSteps" min="1" max="50" step="1" value="10"><span class="slider-value" id="ditD">10</span></div></div>
+          <div class="form-group" style="margin-bottom:0;"><label class="form-label">语速倍率</label>
+          <div class="slider-group"><input type="range" id="speed" min="0.5" max="2.0" step="0.1" value="1.0"><span class="slider-value" id="spdD">1.0x</span></div></div>
+          <div class="form-group" style="margin-bottom:0;"><label class="form-label">输出格式</label><select id="outputFormat" style="width:100%; padding:10px; border-radius:8px; background:var(--bgi); border:1px solid var(--bd); color:var(--t);"><option value="wav">WAV (无损)</option><option value="mp3">MP3 (压缩)</option></select></div>
+          <div class="form-group" style="margin-bottom:0;"><label class="form-label"><input type="checkbox" id="normalizeText"> 文本规范化</label></div>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" style="width:100%;padding:16px;font-size:18px;font-weight:600;" id="generateBtn">开始生成</button>
+      
+      <div id="progressSection" style="display:none;margin-top:20px; background:var(--bgc); padding:20px; border-radius:var(--r); border:1px solid var(--bd);">
+        <div class="progress-bar" style="margin-bottom:12px;"><div class="fill" id="progressFill" style="width:0%"></div></div>
+        <p style="font-size:14px;color:var(--td);text-align:center" id="progressText">生成中，这可能需要几十秒的时间...</p>
+      </div>
+      
+      <div class="card" id="resultCard" style="display:none;margin-top:20px;">
+        <div class="card-title">生成结果</div>
+        <audio id="resultAudio" controls style="width:100%;margin-bottom:16px; border-radius:8px;"></audio>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-primary" id="downloadBtn" style="flex:1;">下载音频</button> 
+          <button class="btn btn-secondary" id="copyBtn" style="flex:1;">复制链接</button> 
+        </div>
+        <button class="btn btn-secondary" id="saveResultAsVoiceBtn" style="display:none; border-color:var(--p); color:var(--p); width:100%; margin-top:8px;">保存此音色</button>
+        <p id="resultMeta" style="font-size:12px;color:var(--td);margin-top:12px; text-align:center;"></p>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="page" id="page-voices">
+<div class="header"><h1>音色管理</h1></div>
+<div class="content">
+<div class="card">
+<div class="card-title">设计新音色</div>
+<p style="font-size:13px;color:var(--td);margin-bottom:16px">输入音色描述和试听文本，系统将生成样本音频并保存为音色预设。后续使用该音色时将通过语音克隆确保一致性。</p>
+<div class="row"><div class="form-group"><label class="form-label">音色名称 *</label><input type="text" id="voiceName" placeholder="例: 甜美女声"></div>
+<div class="form-group"><label class="form-label">描述</label><input type="text" id="voiceDesc" placeholder="可选描述"></div></div>
+<div class="form-group"><label class="form-label">音色控制指令 *</label><input type="text" id="voiceControl" placeholder="例: 年轻女性, 温柔甜美, 语速适中"></div>
+<div class="form-group"><label class="form-label">试听文本</label><input type="text" id="voiceSampleText" value="你好，欢迎使用语音合成平台。今天天气真不错。"></div>
+<div style="display:flex;gap:8px;align-items:center">
+<button class="btn btn-primary" id="designVoiceBtn">设计并保存音色</button>
+<span id="designStatus" style="font-size:13px;color:var(--td)"></span>
+</div>
+<div id="designPreview" style="display:none;margin-top:16px;padding:16px;background:var(--bgi);border-radius:8px">
+<p style="font-size:13px;color:var(--ok);margin-bottom:8px">✓ 音色已保存</p>
+<audio id="designAudio" controls style="width:100%"></audio>
+</div>
+</div>
+<div class="card" style="margin-top:12px">
+<div class="card-title">从参考音频创建</div>
+<p style="font-size:13px;color:var(--td);margin-bottom:12px">上传一段 5-15 秒的音频作为参考，直接创建音色预设。</p>
+<div class="row"><div class="form-group"><label class="form-label">音色名称 *</label><input type="text" id="cloneVoiceName" placeholder="例: 我的声音"></div>
+<div class="form-group"><label class="form-label">描述</label><input type="text" id="cloneVoiceDesc" placeholder="可选描述"></div></div>
+<div class="upload-zone" id="voiceRefZone">点击上传参考音频</div>
+<input type="file" id="voiceRefInput" accept="audio/*" style="display:none">
+<div id="voiceRefPreview" style="display:none;margin-top:8px"><audio id="voiceRefPlayer" controls style="width:100%"></audio></div>
+<button class="btn btn-primary btn-sm" id="createCloneVoiceBtn" style="margin-top:12px">创建克隆音色</button>
+</div>
+<div class="card"><div class="card-title">已保存的音色 <button class="btn btn-secondary btn-sm" id="refreshVoicesBtn" style="margin-left:8px">刷新</button></div><div id="voiceList" class="audio-list"></div></div>
+</div></div>
+
+<div class="page" id="page-history">
+<div class="header"><h1>任务历史</h1></div>
+<div class="content"><div class="card"><div class="card-title">历史记录 <button class="btn btn-secondary btn-sm" id="refreshHistoryBtn">刷新</button></div><div id="historyList" class="audio-list"></div></div></div></div>
+
+<div class="page" id="page-audio">
+<div class="header"><h1>音频库</h1></div>
+<div class="content"><div class="card"><div class="card-title">本地音频文件 <button class="btn btn-secondary btn-sm" id="refreshAudioBtn">刷新</button> <button class="btn btn-secondary btn-sm" id="downloadAllBtn">打包下载全部</button></div><div id="audioList" class="audio-list"></div></div></div></div>
+
+
+<div class="page" id="page-lora">
+<div class="header"><h1>LoRA 微调</h1></div>
+<div class="content">
+<div class="row">
+<div style="flex:2">
+<div class="card">
+<div class="card-title">启动微调训练</div>
+<div class="form-group"><label class="form-label">预训练模型路径</label><input type="text" id="loraPretrained" value="openbmb/VoxCPM2"></div>
+<div class="form-group"><label class="form-label">训练数据清单 (JSONL)</label>
+<div class="upload-zone" id="trainManifestZone">点击上传 train.jsonl</div>
+<input type="file" id="trainManifestInput" accept=".jsonl" style="display:none">
+<div id="trainManifestInfo" style="font-size:13px;color:var(--td);margin-top:8px"></div>
+</div>
+<div class="form-group"><label class="form-label">验证数据清单 (可选)</label>
+<div class="upload-zone" id="valManifestZone">点击上传 val.jsonl (可选)</div>
+<input type="file" id="valManifestInput" accept=".jsonl" style="display:none">
+</div>
+<div class="row">
+<div class="form-group"><label class="form-label">学习率</label><input type="text" id="loraLr" value="1e-4"></div>
+<div class="form-group"><label class="form-label">最大迭代次数</label><input type="text" id="loraMaxIters" value="2000"></div>
+</div>
+<div class="row">
+<div class="form-group"><label class="form-label">Batch Size</label><input type="text" id="loraBatchSize" value="4"></div>
+<div class="form-group"><label class="form-label">LoRA Rank</label><input type="text" id="loraRank" value="8"></div>
+</div>
+<div class="row">
+<div class="form-group"><label class="form-label">LoRA Alpha</label><input type="text" id="loraAlpha" value="16"></div>
+<div class="form-group"><label class="form-label">保存间隔</label><input type="text" id="loraSaveInterval" value="500"></div>
+</div>
+<div class="form-group"><label class="form-label">输出目录名称</label><input type="text" id="loraOutputName" placeholder="留空自动生成"></div>
+<div style="display:flex;gap:8px">
+<button class="btn btn-primary" id="startTrainBtn">开始训练</button>
+<button class="btn btn-secondary" id="stopTrainBtn" style="display:none">停止训练</button>
+</div>
+</div>
+</div>
+<div style="flex:1">
+<div class="card">
+<div class="card-title">训练状态</div>
+<div id="trainProgress" style="display:none">
+<div class="progress-bar"><div class="fill" id="trainProgressFill" style="width:0%"></div></div>
+<p style="font-size:13px;color:var(--td)" id="trainProgressText">等待中...</p>
+</div>
+<div id="trainLog" style="background:var(--bgi);border-radius:8px;padding:12px;font-family:monospace;font-size:12px;max-height:300px;overflow-y:auto;white-space:pre-wrap;color:var(--td)"></div>
+</div>
+<div class="card">
+<div class="card-title">已有检查点</div>
+<div id="checkpointList" class="audio-list"></div>
+<button class="btn btn-secondary btn-sm" id="refreshCkptBtn" style="margin-top:8px">刷新</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="page" id="page-hardware">
+<div class="header"><h1>系统设置</h1></div>
+<div class="content">
+<div class="card"><div class="card-title">硬件信息</div><div class="hw-grid" id="hwGrid"></div></div>
+<div class="card"><div class="card-title">模型管理</div>
+<div id="modelList" style="margin-bottom:16px"></div>
+<div class="row"><div class="form-group"><label class="form-label">推理设备</label><select id="deviceSelect"><option value="auto">自动检测</option><option value="cuda">NVIDIA GPU</option><option value="mps">Apple Silicon</option><option value="cpu">CPU</option></select></div></div>
+<button class="btn btn-primary" id="reloadModelBtn">重新加载模型</button> <button class="btn btn-secondary" id="refreshModelsBtn">刷新模型列表</button></div>
+
+<div class="card"><div class="card-title">局域网访问</div>
+<p style="font-size:13px;color:var(--td);margin-bottom:12px">同一局域网内设备可通过以下地址访问:</p>
+<div id="lanUrl" style="padding:12px;background:var(--bgi);border-radius:8px;font-family:monospace;font-size:14px"></div></div>
+</div></div>
+</main></div>
+<div class="toast" id="toast"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+﻿version: "3.8"
+
+services:
+  voxcpm-platform:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./platform/data:/app/platform/data
+      - ./VoxCPM/models:/app/VoxCPM/models
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped
